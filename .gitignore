@@ -1,2 +1,6 @@
 node_modules/
 dist/
+packaging/src/
+packaging/*.tar
+packaging/*.zst
+packaging/pkg/

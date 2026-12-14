@@ -92,8 +92,61 @@ let mainWindow = null;
 let composeWindow = null;
 let composeUrl = null;
 
+// Percent-decode a mailto component (RFC 6068 allows %XX in the address and
+// query), falling back to the raw text if it contains invalid escapes.
+function decodeMailtoPart(part) {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+}
+
+// Outlook's compose deeplink only recognizes lowercase field names, but
+// mailto: producers often emit "Subject"/"Body" (RFC 6068 is case-sensitive,
+// yet real-world links vary). Map the known fields to their canonical form.
+const MAILTO_FIELD_ALIASES = {
+  subject: 'subject',
+  body: 'body',
+  cc: 'cc',
+  bcc: 'bcc',
+  to: 'to',
+};
+
+// Rebuild a mailto: URL's query as plain key=value pairs for the Outlook
+// compose deeplink. Each value is percent-decoded (so the body shows real
+// text instead of %XX sequences), then re-encoded only where a URL requires
+// it — keeping structural separators like & and = inside the body intact.
+function buildComposeQuery(query) {
+  return query
+    .split('&')
+    .filter(Boolean)
+    .map((pair) => {
+      const eq = pair.indexOf('=');
+      const key = eq === -1 ? pair : pair.slice(0, eq);
+      const value = eq === -1 ? '' : pair.slice(eq + 1);
+      const decodedKey = decodeMailtoPart(key);
+      const canonicalKey = MAILTO_FIELD_ALIASES[decodedKey.toLowerCase()] ?? decodedKey;
+      return `${encodeURIComponent(canonicalKey)}=${encodeURIComponent(decodeMailtoPart(value))}`;
+    })
+    .join('&');
+}
+
 function createComposeWindow(url) {
-  composeUrl = encodeURI("https://outlook.cloud.microsoft/mail/deeplink/compose?"+url.replace(/mailto:\/*/, "to="));
+  // Strip the scheme plus any leading slashes ("mailto://" is common in the
+  // wild even though RFC 6068 uses "mailto:").
+  const withoutScheme = url.replace(/^mailto:\/+/, '');
+  const qIndex = withoutScheme.indexOf('?');
+  const to = qIndex === -1 ? withoutScheme : withoutScheme.slice(0, qIndex);
+  const query = qIndex === -1 ? '' : withoutScheme.slice(qIndex + 1);
+  const composeQuery = buildComposeQuery(query);
+  // No outer encodeURI: every component is already percent-encoded above,
+  // and encodeURI would double-encode the % signs (subject/body would then
+  // arrive at Outlook still URL-encoded).
+  composeUrl =
+    'https://outlook.cloud.microsoft/mail/deeplink/compose?to=' +
+    encodeURIComponent(decodeMailtoPart(to)) +
+    (composeQuery ? '&' + composeQuery : '');
   composeWindow = new BrowserWindow({
     minWidth: 480,
     minHeight: 320,

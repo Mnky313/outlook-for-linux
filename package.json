@@ -1,7 +1,7 @@
 {
   "name": "outlook-for-linux",
   "productName": "Outlook",
-  "version": "0.1.0",
+  "version": "0.1.3",
   "description": "Unofficial Electron wrapper for Outlook Web (outlook.office.com)",
   "license": "MIT",
   "main": "src/main.js",

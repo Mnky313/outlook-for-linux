@@ -1,7 +1,7 @@
 # Maintainer: katzteam <Mnky313@users.noreply.github.com>
 # Contributor: katzteam <Mnky313@users.noreply.github.com>
 pkgname=outlook-for-linux
-pkgver=0.1.2
+pkgver=0.1.3
 pkgrel=1
 pkgdesc="Unofficial Electron wrapper for Microsoft Outlook Web"
 arch=('any')
